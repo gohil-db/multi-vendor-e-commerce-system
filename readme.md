@@ -1,7 +1,7 @@
 ## Multi-Vendor E-Commerce System
 
 ## Project Name
-Multi-Vendor E-Commerce System(Laravel 12 + React 19)
+DB E-Commerce System(Laravel 12 + React 19)
 
 ## Tech Stack
 Backend
@@ -292,4 +292,98 @@ app/
         cd frontend
         npm install
         npm run dev
+
+
+## Day 2 - Database Design & System Architecture
+    #check File
+    readme-database-design.md
+
+## Day 3 - Database Migrations & Laravel Best Practices
+    #check File
+    readme-database-migrations.md
+
+## Day 4 - Build the Category Module (Professional Architecture)
+    We'll use this architecture:
+    Request
+        │
+        ▼
+        Controller
+        │
+        ▼
+        Service
+        │
+        ▼
+        Repository Interface
+        │
+        ▼
+        Repository
+        │
+        ▼
+        Model
+❌ Beginner Laravel
+    public function store(Request $request)
+    {
+        Category::create($request->all());
+    }
+    Problems:
+    Validation in controller
+    Business logic in controller
+    Database logic in controller
+    Difficult to test
+    Hard to maintain
+✅ Professional Laravel
+        Controller
+            ↓
+        CategoryService
+            ↓
+        CategoryRepository
+            ↓
+        Category Model
+    
+Today's Folder Structure
+    app/
+    ├── Http/
+    │   └── Requests/
+    ├── Services/
+    ├── Repositories/
+    ├── Interfaces/
+
+Step 1 - Create Model
+    php artisan make:model Category
+
+Step 2 - Create Controller
+    php artisan make:controller Admin/CategoryController --resource
+
+Step 3 - Create Form Request
+    php artisan make:request CategoryStoreRequest
+    OR
+    php artisan make:request CategoryUpdateRequest
+
+Step 4 - Create Service
+    Create manually:
+        app/Services/CategoryService.php
+
+Step 5 - Create Repository
+    app/Repositories/CategoryRepository.php
+
+Step 6 - Create Interface
+    app/Interfaces/CategoryRepositoryInterface.php
+
+#Final Structure
+    app/
+    Models/
+        Category.php
+    Http/
+        Controllers/
+            Admin/
+                CategoryController.php
+        Requests/
+            CategoryStoreRequest.php
+            CategoryUpdateRequest.php
+    Services/
+        CategoryService.php
+    Repositories/
+        CategoryRepository.php
+    Interfaces/
+        CategoryRepositoryInterface.php
 
