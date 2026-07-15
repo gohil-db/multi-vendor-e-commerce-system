@@ -1198,6 +1198,252 @@ Step 4 - Product Service
 Step 5 - Controller
     Controller becomes tiny:
 
+## Imp Questions
+    Why use Form Request?
+        To keep controllers clean and centralize validation logic.
+    Difference between validated() and all()?
+        all() returns every request input.
+        validated() returns only data that passed validation.
+    Why validate images.*?
+        Because images is an array. Each uploaded file must be validated individually.
 
 
 
+
+
+
+## Display Errors (Blade)
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    For individual fields:
+    <input
+    type="text"
+    name="name"
+    value="{{ old('name') }}"
+    class="form-control @error('name') is-invalid @enderror">
+    @error('name')
+    <div class="invalid-feedback">
+        {{ $message }}
+    </div>
+    @enderror
+
+## Day 11 (React + Laravel API)
+Part 1 - Product REST API
+    Our architecture:
+    ReactJS (Frontend)
+            │
+        Axios API
+            │
+    Laravel API
+            │
+    ProductController
+            │
+    ProductService
+            │
+    ProductRepository
+            │
+        MySQL
+
+📁 Step 1 - API Folder Structure
+    We'll organize the backend like this:
+    app/
+    ├── Http/
+    │   ├── Controllers/
+    │   │   └── Api/
+    │   │       └── Admin/
+    │   │           └── ProductController.php
+    │   │
+    │   ├── Requests/
+    │   │       ProductStoreRequest.php
+    │   │       ProductUpdateRequest.php
+    │   │
+    │   └── Resources/
+    │           ProductResource.php
+    │           ProductCollection.php (Later)
+    │
+    ├── Services/
+    │       ProductService.php
+    │
+    ├── Repositories/
+    │       ProductRepository.php
+    │
+    └── Interfaces/
+            ProductRepositoryInterface.php
+
+📌 Step 2 - Create API Controller
+    php artisan make:controller Api/Admin/ProductController --api
+    This generates: index() store() show() update() destroy()
+
+📌 Step 3 - API Routes
+    routes/api.php
+    use App\Http\Controllers\Api\Admin\ProductController;
+    Route::prefix('admin')
+        ->middleware('auth:sanctum') // We'll enable after authentication
+        ->group(function () {
+            Route::apiResource('products', ProductController::class);
+        });
+
+    For now, while developing, you can temporarily remove the middleware:
+    Route::prefix('admin')->group(function () {
+        Route::apiResource('products', ProductController::class);
+    });
+
+📌 Step 4 - Create API Resource
+    Generate it:
+    php artisan make:resource ProductResource
+    app/Http/Resources/ProductResource.php
+    <?php
+    namespace App\Http\Resources;
+    use Illuminate\Http\Request;
+    use Illuminate\Http\Resources\Json\JsonResource;
+    class ProductResource extends JsonResource
+    {   public function toArray(Request $request): array
+        {return ['id' => $this->id,------------------];}
+    }
+
+📌 Step 5 - API Controller
+    <?php
+        namespace App\Http\Controllers\Api\Admin;
+
+📌 Step 6 - API Response Format
+    GET /api/admin/products
+    This works perfectly with React pagination.
+
+📌 Step 7 - Test the API
+    php artisan serve
+    Open:
+    http://127.0.0.1:8000/api/admin/products
+
+## 🚀 Day 11 - Part 2 (React Frontend)
+Goal:
+    Build a Product List page that can:
+    ✅ Fetch products from Laravel API
+    ✅ Display products in a table
+    ✅ Search products
+    ✅ Pagination
+    ✅ Loading spinner
+    ✅ Delete product
+    ✅ Toast notifications
+Folder Structure:
+    src/
+    │
+    ├── api/
+    │      axios.js
+    │      productApi.js
+    │
+    ├── components/
+    │      common/
+    │           Loader.jsx
+    │           Pagination.jsx
+    │
+    ├── pages/
+    │      products/
+    │           ProductList.jsx
+    │           ProductForm.jsx
+    │           ProductEdit.jsx
+    │
+    ├── services/
+    │
+    ├── routes/
+    │      AppRoutes.jsx
+    │
+    ├── store/
+    │      product/
+    │          productSlice.js
+    │
+    └── utils/
+
+Step 1 - Install Packages
+    npm install axios react-router-dom react-toastify
+
+    Later we'll install::
+    npm install @reduxjs/toolkit react-redux
+    npm install react-hook-form
+    npm install react-select
+
+Step 2 - Axios Configuration
+    src/api/axios.js
+
+Step 3 - Product API
+    src/api/productApi.js
+
+Step 4 - Create ProductList   
+    src/pages/products/ProductList.jsx
+
+Step 5 - Routes
+    App.jsx
+
+Step 6 - Test
+    Visit
+    http://localhost:5173/products
+
+
+## Day 11 - Part 3 Redux Toolkit + Product List
+Final Architecture
+    React Component
+            │
+            ▼
+    dispatch(fetchProducts())
+            │
+            ▼
+    Redux AsyncThunk
+            │
+            ▼
+    Product API
+            │
+            ▼
+    Laravel API
+            │
+            ▼
+    JSON
+            │
+            ▼
+    Redux Store
+            │
+            ▼
+    React UI
+
+Step 1 - Folder Structure
+    src/
+
+    ├── api/
+    │     axios.js
+    │     productApi.js
+    │
+    ├── store/
+    │     index.js
+    │
+    ├── store/
+    │      product/
+    │           productSlice.js
+    │
+    ├── pages/
+    │      products/
+    │           ProductList.jsx
+    │
+    └── components/
+
+Step 2 - Install Redux
+    npm install @reduxjs/toolkit react-redux
+
+Step 3 - Configure Store
+    src/store/index.js
+
+Step 4 - Update main.jsx
+
+Step 5 - Product Slice
+    src/store/product/productSlice.js
+
+Step 6 - Update ProductList
+    src/pages/product/ProductList.jsx
+
+
+##

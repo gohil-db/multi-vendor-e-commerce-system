@@ -22,8 +22,8 @@ class ProductUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            //
-        ];
+        
+        return parent::rules();
+       
     }
 }

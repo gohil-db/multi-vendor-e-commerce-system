@@ -30,12 +30,12 @@ class CategoryController extends Controller
     // {}
     public function store(Request $request)
     {
-        $this->categoryService->store(
-        $request->validated()
-        );
-        return redirect()
-            ->route('categories.index')
-            ->with('success', 'Category Created');
+        // $this->categoryService->store(
+        // $request->validated()
+        // );
+        // return redirect()
+        //     ->route('categories.index')
+        //     ->with('success', 'Category Created');
     }
 
     /**
