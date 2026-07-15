@@ -22,8 +22,10 @@ class CategoryStoreRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            //
-        ];
+       return [
+            'name' => 'required|max:255|unique:categories',
+            'parent_id' => 'nullable|exists:categories,id',
+            'status' => 'required|boolean'
+       ];
     }
 }

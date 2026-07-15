@@ -13,7 +13,18 @@ return new class extends Migration
     {
         Schema::create('product_variants', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $table->string('variant_name');
+            $table->string('variant_value');
+            $table->string('sku')->unique();    
+            $table->decimal('price', 10, 2)->nullable();
+            $table->decimal('sale_price', 10, 2)->nullable();
+            $table->integer('stock')->default(0);
+            $table->boolean('status')->default(true);
             $table->timestamps();
+
+            $table->index('product_id');
+            
         });
     }
 

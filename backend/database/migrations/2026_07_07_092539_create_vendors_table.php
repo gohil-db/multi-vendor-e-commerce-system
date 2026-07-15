@@ -13,11 +13,13 @@ return new class extends Migration
     {
         Schema::create('vendors', function (Blueprint $table) {
             $table->id();
-            $table->integer('user_id');
+            $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->string('shop_name');
             $table->string('shop_slug')->unique();
+            $table->string('owner_name');
+            $table->string('email')->unique();
             $table->string('gst_number');
-            $table->string('phone')->nullable();
+            $table->string('phone',20)->nullable();
             $table->text('address')->nullable();
             $table->string('logo')->nullable();
             $table->string('banner')->nullable();

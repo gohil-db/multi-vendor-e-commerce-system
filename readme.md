@@ -43,7 +43,7 @@ Frontend
     File Uploads
     Search & Filters
 
-## Advanced Laravel Concepts You'll Use
+## Advanced Laravel Concepts Use
 | Concept               | Where You'll Use It                       |
 | --------------------- | ----------------------------------------- |
 | Service Layer         | Product, Order, Payment business logic    |
@@ -386,4 +386,818 @@ Step 6 - Create Interface
         CategoryRepository.php
     Interfaces/
         CategoryRepositoryInterface.php
+
+## Day 5 - Dependency Injection + Service Container + Repository Pattern
+    Today is one of the most important days in the entire course.
+    If you truly understand today's concepts, you'll understand how large Laravel applications are structured.
+#Today's Goal
+    We'll implement Category CRUD while learning:
+    ✅ Dependency Injection
+    ✅ Service Container
+    ✅ Service Pattern
+    ✅ Repository Pattern
+    ✅ Form Request Validation
+    ✅ Constructor Injection
+    ✅ Interface Binding
+    ✅ SOLID Principle (Dependency Inversion)
+#First Understand the Problem
+    #Beginner Laravel
+    public function store(Request $request)
+    {
+        Category::create($request->all());
+    }
+    Everything happens in one place.
+    Problems:
+    Validation
+    Database
+    Business logic
+    Slug generation
+    Logging
+    Everything is mixed together.
+
+    #Professional Laravel
+    Request
+    ↓
+    CategoryController
+    ↓
+    CategoryService
+    ↓
+    CategoryRepositoryInterface
+    ↓
+    CategoryRepository
+    ↓
+    Category Model
+    ↓
+    Database
+    Every layer has one responsibility.
+Step 1 - Repository Interface
+    app/Interfaces/CategoryRepositoryInterface.php
+    Why? The controller and service shouldn't care how data is stored. Today it's MySQL. Tomorrow it could be: MongoDB, API, Elasticsearch 
+    Nothing else has to change.
+
+Step 2 - Repository
+    app/Repositories/CategoryRepository.php
+    Notice: Only database queries. No business logic.
+
+Step 3 - Service
+    app/Services/CategoryService.php
+    Business rules belong here.
+    Later we'll add:
+    Cache
+    Activity Log
+    Events
+    Notifications
+    without touching the controller.
+
+Step 4 - Dependency Injection
+    Instead of:
+    $repository = new CategoryRepository();
+    Laravel does:
+    public function __construct(CategoryRepositoryInterface $categoryRepository)
+    {
+        $this->categoryRepository = $categoryRepository;
+    }
+    Laravel creates the object automatically.
+    This is Dependency Injection.
+
+Step 5 - Service Container
+    Laravel needs to know:
+    CategoryRepositoryInterface
+        ↓
+    CategoryRepository
+    -------------------------------
+    So we register the binding.
+    AppServiceProvider.php
+    public function register(): void
+    {
+        $this->app->bind(
+            CategoryRepositoryInterface::class,
+            CategoryRepository::class
+        );
+    }
+    Now Laravel knows:
+    Whenever someone asks for  CategoryRepositoryInterface
+    Give them CategoryRepository
+    This is the Service Container in action.
+
+Step 6 - Inject Service into Controller
+    public function __construct(private CategoryService $categoryService) {}
+    Store method
+    public function store(CategoryStoreRequest $request)
+    {
+        $this->categoryService->store(
+            $request->validated()
+        );
+        return redirect()
+            ->route('categories.index')
+            ->with('success', 'Category Created');
+    }
+    Notice: No SQL. , No validation. No slug. Just one line.
+
+Step 7 - Validation
+    Move validation into 
+    CategoryStoreRequest
+
+## Imp Questions
+    1. What is Dependency Injection?
+
+    Answer:
+    Dependency Injection is a design pattern where Laravel automatically provides the required object instead of creating it manually with new.
+
+    2. What is the Service Container?
+
+    Answer:
+    The Service Container is Laravel's dependency manager. It resolves classes and interfaces and injects the correct implementations automatically.
+
+    3. Why use Repository Pattern?
+
+    Answer:
+    It separates database access from business logic, making the application easier to maintain, test, and extend.
+
+
+
+## Day 6 - Category Module (Production Ready)
+    Today we're going to build the Category Module.
+    We'll implement it exactly like this:
+    Request
+        ▼
+    Controller
+        ▼
+    Service
+        ▼
+    Repository Interface
+        ▼
+    Repository
+        ▼
+    Model
+        ▼
+    Database
+Today's Goals
+    By the end of today, you'll understand:
+    ✅ Eloquent Model
+    ✅ Fillable
+    ✅ Relationships
+    ✅ Accessors
+    ✅ Mutators
+    ✅ Local Scopes
+    ✅ Route Model Binding
+    ✅ Dependency Injection
+    ✅ Repository Pattern
+
+Step 1 - Category Model
+    app/Models/Category.php
+
+## Imp Questions
+    # What is Mass Assignment?
+    Laravel protects models from assigning unexpected fields using $fillable or $guarded.
+
+    # Difference between Accessor and Mutator?
+    Accessor → changes data when reading.
+    Mutator → changes data when saving.
+
+    # Why use Query Scopes?
+    To avoid repeating common queries.
+    Instead of  where('status',1) use active()
+
+
+
+## Day 7 - Complete Category Module (Production Ready)
+    This isn't just CRUD—we'll implement it the way an experienced Laravel team would.
+Today's Topics
+    ✅ Resource Routes
+    ✅ Category CRUD
+    ✅ Image Upload
+    ✅ Slug Generation
+    ✅ Search
+    ✅ Pagination
+    ✅ Parent Category Dropdown
+    ✅ Flash Messages
+    ✅ Transactions
+    ✅ Repository Pattern
+    ✅ Service Pattern
+Module Flow
+    Browser
+    ↓
+    Route
+    ↓
+    Middleware
+    ↓
+    CategoryStoreRequest
+    ↓
+    CategoryController
+    ↓
+    CategoryService
+    ↓
+    CategoryRepositoryInterface
+    ↓
+    CategoryRepository
+    ↓
+    Category Model
+    ↓
+    Database
+Step 1 - Routes
+    Route::resource('categories', CategoryController::class);
+    Laravel automatically creates
+        GET      /categories
+        GET      /categories/create
+        POST     /categories
+        GET      /categories/{category}
+        GET      /categories/{category}/edit
+        PUT      /categories/{category}
+        DELETE   /categories/{category}
+Step 2 - Validation
+    CategoryStoreRequest
+    public function rules(): array
+    {
+        return [
+            'parent_id' => 'nullable|exists:categories,id',
+            'name' => 'required|max:255|unique:categories,name',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'status' => 'required|boolean',
+            'sort_order' => 'nullable|integer|min:0'
+        ];
+    }
+Step 3 - Repository
+    Repository only talks to database.
+    all()
+    paginate()
+    find()
+    create()
+    update()
+    delete()
+    search()
+    parentCategories()
+    Example : 
+    public function paginate($perPage = 10)
+    {
+        return Category::latest()->paginate($perPage);
+    }
+Step 4 - Service
+    Service contains business logic.
+    Receive Data
+    ↓
+    Generate Slug
+    ↓
+    Upload Image
+    ↓
+    Transaction
+    ↓
+    Repository
+    ↓
+    Clear Cache
+    ↓
+    Return Result
+    Example: $data['slug'] = Str::slug($data['name']);
+Step 5 - Image Upload
+    Storage::disk('public')->putFile('categories', $request->file('image'));
+
+Step 6 - Database Transaction
+    Never do: Category::create(...); Storage::put(...);
+    Correct DB::transaction(function(){ ...  });
+
+Step 7 - Search
+    Repository
+    public function search($keyword)
+    {
+        return Category::where('name','like',"%$keyword%");
+    }
+Step 8 - Pagination
+    Instead of: Category::all();
+    Use: Category::paginate(10);
+
+Step 9 - Parent Dropdown
+    Category::active()->whereNull('parent_id')->pluck('name','id');
+
+Step 10 - Flash Messages
+    Controller
+    return redirect()->route('categories.index')->with('success', 'Category Created Successfully');
+    Blade
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+
+Folder Structure
+    Category
+    Model
+    Controller
+    Repository
+    Interface
+    Service
+    StoreRequest
+    UpdateRequest
+    Views
+    Routes
+Industry Best Practice
+    Instead of: Category::create(...)
+    Controller should call: CategoryService ↓ CategoryRepository ↓ Category
+Common Mistake
+    Bad: $request->all()
+    Good: $request->validated()
+
+
+## Day 8 Product Module, which is the core of the entire E-Commerce System.
+Product Module Architecture
+    Browser
+    ▼
+    Route
+    ▼
+    Middleware
+    ▼
+    ProductStoreRequest
+    ▼
+    ProductController
+    ▼
+    ProductService
+    ▼
+    ProductRepositoryInterface
+    ▼
+    ProductRepository
+    ▼
+    Product Model
+    ▼
+    Database
+
+Today's Tasks
+    Create these files:
+    php artisan make:model Product
+    php artisan make:model ProductImage
+    php artisan make:model ProductVariant
+    php artisan make:controller Admin/ProductController --resource
+    php artisan make:request ProductStoreRequest
+    php artisan make:request ProductUpdateRequest
+
+    Now manually create:
+    app/
+    │
+    ├── Services/
+    │      ProductService.php
+    │
+    ├── Repositories/
+    │      ProductRepository.php
+    │
+    └── Interfaces/
+        ProductRepositoryInterface.php
+Final Folder Structure
+    app/
+    Models
+        Product.php
+        ProductImage.php
+        ProductVariant.php
+    Http
+        Controllers
+            Admin
+                ProductController.php
+
+        Requests
+            ProductStoreRequest.php
+            ProductUpdateRequest.php
+    Services
+        ProductService.php
+    Repositories
+        ProductRepository.php
+    Interfaces
+        ProductRepositoryInterface.php
+Database Relationships
+    Vendor
+    │
+    └── hasMany Products
+
+    Category
+        │
+        └── hasMany Products
+
+    Brand
+        │
+        └── hasMany Products
+
+    Product
+        │
+        ├── belongsTo Vendor
+        ├── belongsTo Category
+        ├── belongsTo Brand
+        ├── hasMany Images
+        └── hasMany Variants
+
+## Day 9 - Product Model & Advanced Eloquent Relationships
+We'll build:
+    ✅ Product Model
+    ✅ ProductImage Model
+    ✅ ProductVariant Model
+    ✅ Eloquent Relationships
+    ✅ Fillable
+    ✅ Casts
+    ✅ Accessors
+    ✅ Mutators
+    ✅ Local Scopes
+    ✅ Route Model Binding
+    ✅ Advanced Query Examples
+
+Step 1 - Improve Product Variant Design
+    Instead of this:
+    variant_name = Color
+    variant_value = Red
+    We'll use:
+    Size : XL
+    Color : Red
+    Material : Cotton
+
+Step 2 - Product Model
+    <?php
+    namespace App\Models;
+    use Illuminate\Database\Eloquent\Model;
+    use Illuminate\Database\Eloquent\Factories\HasFactory;
+    use Illuminate\Database\Eloquent\SoftDeletes;
+    class Product extends Model
+    {
+        use HasFactory, SoftDeletes;
+        protected $fillable = ['vendor_id', 'category_id', 'brand_id', 'name', 'slug', 'sku', 'barcode', 'short_description', 'description', 'price', 'sale_price', 'stock', 'thumbnail', 'is_featured', 'status' ];
+
+        protected $casts = [
+            'price' => 'decimal:2',
+            'sale_price' => 'decimal:2',
+            'is_featured' => 'boolean',
+            'status' => 'integer',
+        ];
+    }
+
+Step 3 - Relationships
+    Product → Vendor:
+    public function vendor(){return $this->belongsTo(Vendor::class);}
+    Product → Category:public function category(){return $this->belongsTo(Category::class);}
+    Product → Brand: public function brand(){return $this->belongsTo(Brand::class);}
+    Product → Images:public function images(){return $this->hasMany(ProductImage::class);}
+    Product → Variants:public function variants(){return $this->hasMany(ProductVariant::class);}
+
+Step 4 - ProductImage Model
+    class ProductImage extends Model
+    {
+        protected $fillable = ['product_id','image','is_primary','sort_order'];
+        protected $casts = ['is_primary' => 'boolean'];
+        public function product()
+        {
+            return $this->belongsTo(Product::class);
+        }
+    }
+Step 5 - ProductVariant Model
+    class ProductVariant extends Model
+    {
+        protected $fillable = ['product_id','variant_name','variant_value','sku','price','sale_price','stock','status'];
+
+        public function product()
+        {
+            return $this->belongsTo(Product::class);
+        }
+    }
+
+Step 6 - Local Scopes
+    Inside Product model
+    Active Products : public function scopeActive($query){return $query->where('status',2);}
+    Featured Products: public function scopeFeatured($query){return $query->where('is_featured',true);}
+    By Vendor: public function scopeVendor($query,$vendorId){return $query->where('vendor_id',$vendorId);}
+
+Step 7 - Accessor
+    Display Image: 
+    public function getThumbnailUrlAttribute(){return $this->thumbnail ? asset('storage/'.$this->thumbnail) : asset('images/no-image.png');}
+
+Step 8 - Mutator
+    public function setNameAttribute($value){$this->attributes['name']=ucwords(trim($value));}
+
+Step 9 - Eager Loading
+    Never:
+    $products=Product::all();
+    foreach($products as $product){echo $product->vendor->shop_name;} //N+1 Query Problem.
+
+    Correct:
+    Product::with('vendor','category','brand','images')->get(); //Huge performance improvement.
+
+Step 10 - Route Model Binding
+    Instead of: Product::find($id);
+    Laravel: public function edit(Product $product)
+
+## IMP Questions:
+    What is N+1 Query Problem?
+        When Laravel executes one query for the parent records and then an additional query for each related record, leading to many unnecessary database queries.
+
+    Why use Eager Loading?
+        To fetch related data in fewer queries, improving application performance.
+
+    Difference between belongsTo() and hasMany()?
+        belongsTo() means this model contains the foreign key.
+        hasMany() means the related model contains the foreign key.
+
+
+## Tinker Tinker Tinker Tinker
+Enter Tinker Terminal:
+    php artisan tinker
+    Product::active()->count();
+    Product::with('vendor')->first();
+    Category::with('children')->get();
+
+Step 1: Create Roles
+    Role::create([
+    'name' => 'Admin',
+    'slug' => 'admin',
+    ]);
+    Role::create([
+        'name' => 'Vendor',
+        'slug' => 'vendor',
+    ]);
+    Role::create([
+        'name' => 'Customer',
+        'slug' => 'customer',
+    ]);
+
+Step 2: Create a User
+    use App\Models\User;
+    $user = User::create([
+        'name' => 'Vendor User',
+        'email' => 'vendor@example.com',
+        'password' => bcrypt('password'),
+    ]);
+
+Step 3: Create Vendor
+    Vendor::create([
+    'user_id' => $user->id,
+    'shop_name' => 'Gohil Store',
+    'shop_slug' => 'gohil-store',
+    'owner_name' => 'Gohil',
+    'email' => 'vendor@example.com',
+    'phone' => '9999999999',
+    ]);
+
+Step 4: Create Category
+    Category::create([
+        'name' => 'Electronics',
+        'slug' => 'electronics',
+        'status' => true,
+    ]);
+
+Step 5: Create Brand
+    Brand::create([
+    'name' => 'Apple',
+    'slug' => 'apple',
+    'status' => true,
+    ]);
+
+Step 6: Create Product
+    Product::create([
+    'vendor_id' => 1,
+    'category_id' => 1,
+    'brand_id' => 1,
+    'name' => 'iPhone 16',
+    'slug' => 'iphone-16',
+    'sku' => 'PRD000001',
+    'price' => 99999,
+    'stock' => 20,
+    'status' => 2,
+    ]);
+
+
+## Day 10 - Factories & Seeders
+Today's Goal
+    You'll learn:
+    ✅ Factory
+    ✅ Seeder
+    ✅ DatabaseSeeder
+    ✅ Faker
+    ✅ migrate:fresh --seed
+    ✅ Production Data vs Demo Data
+    ✅ Factory Relationships
+Today's Structure
+    database
+    ├── factories
+    │      UserFactory.php
+    │      VendorFactory.php
+    │      BrandFactory.php
+    │      CategoryFactory.php
+    │      ProductFactory.php    │
+    └── seeders
+        DatabaseSeeder.php
+        RoleSeeder.php
+        UserSeeder.php
+        VendorSeeder.php
+        BrandSeeder.php
+        CategorySeeder.php
+        ProductSeeder.php
+Step 1 Create Factories
+    php artisan make:factory VendorFactory
+    php artisan make:factory BrandFactory
+    php artisan make:factory CategoryFactory
+    php artisan make:factory ProductFactory
+
+Step 2 Create Seeders
+    php artisan make:seeder RoleSeeder
+    php artisan make:seeder UserSeeder
+    php artisan make:seeder VendorSeeder
+    php artisan make:seeder BrandSeeder
+    php artisan make:seeder CategorySeeder
+    php artisan make:seeder ProductSeeder
+
+Step 3 Role Seeder
+    <?php
+
+    namespace Database\Seeders;
+
+    use App\Models\Role;
+    use Illuminate\Database\Seeder;
+
+    class RoleSeeder extends Seeder
+    {
+        public function run(): void
+        {
+            $roles = [[
+                'name'=>'Admin',
+                'slug'=>'admin'
+            ],
+            [
+                'name'=>'Vendor',
+                'slug'=>'vendor'
+            ],
+            [
+                'name'=>'Customer',
+                'slug'=>'customer'
+            ]];
+
+        foreach($roles as $role){ Role::updateOrCreate(['slug'=>$role['slug']],$role); }
+        }
+    }
+    Why updateOrCreate ?
+    Instead of
+    Role::create(...)
+    Run seeder twice
+    ↓
+    Duplicate Data ❌
+    Instead
+    updateOrCreate()
+    Safe
+    Professional
+
+
+Step 4 User Seeder
+    public function run()
+    {
+        User::factory()
+            ->count(20)
+            ->create();
+    }
+
+Step 5 Vendor Factory
+    Example:
+    public function definition()
+    {
+        return [
+            'user_id'=>User::factory(),
+            'shop_name'=>$this->faker->company(),
+            'shop_slug'=>$this->faker->slug(),
+            'owner_name'=>$this->faker->name(),
+            'email'=>$this->faker->unique()->safeEmail(),
+            'phone'=>$this->faker->phoneNumber(),
+            'status'=>true ];
+    }
+
+Step 6 Brand Factory
+    'name'=>$this->faker->company()
+    'slug'=>$this->faker->slug()
+    'status'=>true
+
+Step 7 Category Factory
+    'name'=>$this->faker->unique()->word()
+    'slug'=>$this->faker->unique()->slug()
+    'status'=>true
+
+Step 8 Product Factory
+    'vendor_id'=>Vendor::factory(),
+    'category_id'=>Category::factory(),
+    'brand_id'=>Brand::factory(),
+    'name'=>$this->faker->words(3,true),
+    'slug'=>$this->faker->slug(),
+    'sku'=>$this->faker->unique()->ean8(),
+    'price'=>$this->faker->numberBetween(500,10000),
+    'stock'=>$this->faker->numberBetween(10,100),
+    'status'=>2
+
+Step 9 Vendor Seeder
+    Vendor::factory()->count(10)->create();
+
+Step 10 Brand Seeder
+    Brand::factory()->count(15)->create();
+
+Step 11 Category Seeder
+    Category::factory()->count(20)->create();
+
+Step 12 Product Seeder
+    Product::factory()->count(100)->create();
+
+Step 13 Database Seeder
+    public function run(): void
+    {
+        $this->call([
+            RoleSeeder::class,
+            UserSeeder::class,
+            VendorSeeder::class,
+            BrandSeeder::class,
+            CategorySeeder::class,
+            ProductSeeder::class
+        ]);
+    }
+
+Step 14 Run
+    php artisan migrate:fresh --seed
+
+## Imp Questions
+    Difference between Factory and Seeder?
+        Factory generates fake model data.
+        Seeder inserts data into the database and can use factories or manually defined records.
+
+    Why use updateOrCreate() in RoleSeeder?
+        Because roles like Admin, Vendor, and Customer are fixed reference data. Running the seeder multiple times won't create duplicates.
+
+
+## Day 11 - Product CRUD Module (Enterprise Level)
+Today's Goal
+    By the end of today, you'll understand:
+    ✅ Product CRUD
+    ✅ Repository Pattern
+    ✅ Service Pattern
+    ✅ Form Request Validation
+    ✅ Database Transactions
+    ✅ Automatic Slug Generation
+    ✅ Automatic SKU Generation
+    ✅ Image Upload
+    ✅ Multiple Image Upload
+    ✅ Route Model Binding
+    ✅ Search & Pagination
+Project Flow
+    ProductController
+            │
+            ▼
+    ProductService
+            │
+            ▼
+    ProductRepositoryInterface
+            │
+            ▼
+    ProductRepository
+            │
+            ▼
+    Product Model
+            │
+            ▼
+    Database
+
+Step 1 - Create Routes
+    Route::resource('products', ProductController::class);
+    GET     /products
+    GET     /products/create
+    POST    /products
+    GET     /products/{product}
+    GET     /products/{product}/edit
+    PUT     /products/{product}
+    DELETE  /products/{product}
+
+Step 2 - Product Repository Interface
+    interface ProductRepositoryInterface
+    {
+        public function paginate(int $perPage = 10);
+        public function find(int $id);
+        public function create(array $data);
+        public function update(Product $product, array $data);
+        public function delete(Product $product);
+        public function search(?string $keyword, int $perPage = 10);
+        public function featured();
+        public function vendorProducts(int $vendorId);
+    }
+
+Step 3 - Product Repository
+    Repository should only contain database queries:
+    paginate() find() create() update() delete() search()
+    Example:
+    public function paginate($perPage = 10)
+    {
+        return Product::with(['vendor','brand','category'])->latest()->paginate($perPage);
+    }
+    Notice:
+    Repository handles Eloquent.
+    Controller never touches it.
+
+Step 4 - Product Service
+    Validate Data
+    ↓
+    Generate Slug
+    ↓
+    Generate SKU
+    ↓
+    Upload Thumbnail
+    ↓
+    Create Product
+    ↓
+    Upload Gallery Images
+    ↓
+    Save Variants
+    ↓
+    Commit Transaction
+
+Step 5 - Controller
+    Controller becomes tiny:
+
+
+
 

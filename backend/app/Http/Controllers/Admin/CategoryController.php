@@ -26,9 +26,16 @@ class CategoryController extends Controller
     /**
      * Store a newly created resource in storage.
      */
+    // public function __construct(private CategoryService $categoryService)
+    // {}
     public function store(Request $request)
     {
-        //
+        $this->categoryService->store(
+        $request->validated()
+        );
+        return redirect()
+            ->route('categories.index')
+            ->with('success', 'Category Created');
     }
 
     /**
