@@ -18,6 +18,6 @@ interface CategoryRepositoryInterface
 
     public function paginate(int $perPage = 10);
     // public function find(int $id);
-    public function getParentCategories();
+    // public function getParentCategories();
 
 }

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Http\Resources\ProductImageResource;
 
 class ProductResource extends JsonResource
 {
@@ -31,7 +32,9 @@ class ProductResource extends JsonResource
                 'id' => $this->brand?->id,
                 'name' => $this->brand?->name,
             ],
-
+            'images' => ProductImageResource::collection(
+                $this->whenLoaded('images')
+            ),
             'name' => $this->name,
             'slug' => $this->slug,
             'sku' => $this->sku,

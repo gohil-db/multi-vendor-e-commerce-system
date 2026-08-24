@@ -2,20 +2,47 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
-use App\Http\Controllers\Controller;
-use App\Models\Product;
 use Illuminate\Http\Request;
 use App\Services\ProductService;
 use App\Http\Requests\ProductStoreRequest;
 use App\Http\Requests\ProductUpdateRequest;
 use App\Http\Resources\ProductResource;
+use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Vendor;
 
 class ProductController extends Controller
 {
+
      public function __construct(
         protected ProductService $productService
     ) {}
 
+    public function master()
+    {
+        return response()->json([
+            'success' => true,
+            'message' => 'Product master data loaded successfully.',
+            'data' => [
+                'vendors' => Vendor::active()
+                    ->select('id', 'shop_name as name')
+                    ->orderBy('shop_name')
+                    ->get(),
+
+                'categories' => Category::active()
+                    ->select('id', 'name')
+                    ->orderBy('name')
+                    ->get(),
+
+                'brands' => Brand::active()
+                    ->select('id', 'name')
+                    ->orderBy('name')
+                    ->get(),
+            ],
+        ]);
+    }
      /**
      * GET /api/admin/products
      */

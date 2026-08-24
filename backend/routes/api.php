@@ -14,6 +14,12 @@ Route::get('/', function () {
 //         Route::apiResource('products', ProductController::class);
 //     });
 
-Route::prefix('admin')->group(function () {
-    Route::apiResource('products', ProductController::class);
+// Route::prefix('admin')->group(function () {
+//     Route::apiResource('products', ProductController::class);
+// });
+
+Route::prefix('admin')->group(function (){
+    Route::get('product-master',[ProductController::class, 'master']);
+    Route::apiResource('products',ProductController::class
+    );
 });

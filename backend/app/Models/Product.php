@@ -26,7 +26,7 @@ class Product extends Model
         'stock',
         'thumbnail',
         'is_featured',
-        'status'
+        'status',
     ];
 
     protected $casts = [
@@ -87,6 +87,7 @@ class Product extends Model
     {
         return $this->thumbnail
             ? asset('storage/'.$this->thumbnail)
+            
             : asset('images/no-image.png');
     }
 

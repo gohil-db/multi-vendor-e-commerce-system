@@ -5,6 +5,8 @@ use App\Interfaces\ProductRepositoryInterface;
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 
 class ProductService
 {
@@ -35,9 +37,78 @@ class ProductService
 
             $data['sku'] = $this->generateSku();
 
-            return $this->repository->create($data);
+            if (isset($data['thumbnail']) && $data['thumbnail'] instanceof UploadedFile ) {
+                $data['thumbnail'] = $data['thumbnail']->store(
+                    'products',
+                    'public'
+                );
+            
+            }
+
+            
+            // Remove gallery images temporarily
+            $galleryImages = $data['images'] ?? [];
+            unset($data['images']);
+
+            // Create Product
+            // return $this->repository->create($data);
+             $product = $this->repository->create($data);
+
+            // Save Gallery Images
+            foreach ($galleryImages as $index => $image) {
+
+                $path = $image->store(
+                    'products/gallery',
+                    'public'
+                );
+
+                $this->repository->createImage([
+                    'product_id' => $product->id,
+                    'image'      => $path,
+                    'sort_order' => $index + 1,
+                    'is_primary' => false,
+                ]);
+            }
+
+            return $product->load('images');
 
         });
+
+        // return DB::transaction(function () use ($data) {
+
+        // $images = $data['images'] ?? [];
+
+        // unset($data['images']);
+
+        // $data['slug'] = Str::slug($data['name']);
+
+        // $data['sku'] = $this->generateSku();
+
+        // $product = $this->repository->create($data);
+
+        // foreach ($images as $index => $image) {
+
+        //     $path = $image->store(
+        //         'products',
+        //         'public'
+        //     );
+
+        //     $product->images()->create([
+
+        //         'image' => $path,
+
+        //         'is_primary' => $index === 0,
+
+        //         'sort_order' => $index,
+
+        //     ]);
+
+        //     }
+
+        //     return $product->load('images');
+
+        // });
+
     }
 
     public function update(Product $product, array $data): Product

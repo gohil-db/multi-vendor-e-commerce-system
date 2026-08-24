@@ -1,55 +1,130 @@
-import { useEffect } from "react";
-import { getProducts } from "../../api/productApi";
-
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchProducts } from "../../store/product/productSlice"
+import { Link } from "react-router-dom";
 
-function ProductList(){
-    const dispatch = useDispatch()
-    const { products, loading, error } = useSelector((state)=>state.product)
+import Card from "../../components/common/Card";
+import Loader from "../../components/common/Loader";
+import SearchBox from "../../components/common/SearchBox";
+import DataTable from "../../components/common/DataTable";
+import Pagination from "../../components/common/Pagination";
+import { fetchProducts } from "../../features/product/productSlice";
 
+function ProductList() {
+
+    const dispatch = useDispatch();
+    const {
+        products,
+        loading,
+        meta,
+        links,
+    } = useSelector((state) => state.product);
+    const [search, setSearch] = useState("");
     useEffect(() => {
-        dispatch(fetchProducts())
-    }, [dispatch])
+        loadProducts();
+    }, []);
 
-    if(loading) return <h3>Loading Data.....</h3>
-    if(error) return <h3>Error loading Products</h3>
+    const loadProducts = (page = 1, keyword = search) => {
+        dispatch(fetchProducts({
+            page,
+            search: keyword,
+        }));
+    };
 
-    return(
-        <div className="container mt-4">
-            <h2>Multi Vandor E-commerce Product List</h2>
-            <div className="table-responsive">
-                <table className="table table-striped table-hover">
-                    <thead className="table-success">
-                        <tr>
-                            <td>ID</td>
-                            <td>Name</td>
-                            <td>Vendor</td>
-                            <td>Category</td>
-                            <td>Price</td>
-                            <td>Stock</td>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {
-                            products.map(product => (
-                                <tr key={product.id}>
-                                    <td>{product.id}</td>
-                                    <td>{product.name}</td>
-                                    <td>{product.vendor?.name}</td>
-                                    <td>{product.category?.name}</td>
-                                    <td>{product.price}</td>
-                                    <td>{product.stock}</td>
-                                </tr>
-                            ))
-                        }
-                    </tbody>
+    const handleSearch = (keyword) => {
+        setSearch(keyword);
+        loadProducts(1, keyword);
+    };
 
-                </table>
-            </div>
-        </div>
-    )
+    const columns = [
+        {
+            key: "id",
+            title: "#",
+        },
+        {
+            key: "thumbnail",
+            title: "Image",
+            render: (row) => (
+                <img
+                    src={row.thumbnail}
+                    alt={row.name}
+                    width="35"
+                    className="rounded"
+                />
 
+            ),
+        },
+        {
+            key: "name",
+            title: "Product",
+        },
+        {
+            key: "vendor",
+            title: "Vendor",
+            render: (row) => row.vendor?.name,
+        },
+        {
+            key: "category",
+            title: "Category",
+            render: (row) => row.category?.name,
+        },
+        {
+            key: "brand",
+            title: "Brand",
+            render: (row) => row.brand?.name,
+        },
+        {
+            key: "price",
+            title: "Price",
+            render: (row) => `₹ ${row.price}`,
+        },
+        {
+            key: "stock",
+            title: "Stock",
+        },
+        {
+            key: "status",
+            title: "Status",
+            render: (row) => (
+                row.status == 2
+                    ? <span className="badge bg-success">Active</span>
+                    : <span className="badge bg-secondary">Draft</span>
+
+            ),
+        },
+
+    ];
+
+    return (
+        <>    
+        <Card
+            title="Products List"
+        >
+
+            <SearchBox
+                onSearch={handleSearch}
+            />
+
+            {
+                loading
+                    ? <Loader />
+                    :
+                    <>
+                        <DataTable
+                            columns={columns}
+                            data={products}
+                        />
+
+                        <Pagination
+                            meta={meta}
+                            links={links}
+                            onPage={loadProducts}
+                        />
+                    </>
+            }
+
+        </Card>
+        </>
+    );
 
 }
 

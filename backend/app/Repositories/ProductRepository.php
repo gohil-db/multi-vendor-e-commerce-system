@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Interfaces\ProductRepositoryInterface;
 use App\Models\Product;
+use App\Models\ProductImage;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,8 +29,13 @@ class ProductRepository implements ProductRepositoryInterface
                 });
             })->latest()
             ->paginate($perPage);
+            
     }
 
+    public function createImage(array $data): ProductImage
+    {
+        return ProductImage::create($data);
+    }
     public function all(): Collection
     {
         return Product::with([
